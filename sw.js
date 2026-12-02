@@ -1,4 +1,4 @@
-const CACHE = "cad-v36";
+const CACHE = "cad-v37";
 const ASSETS = [
   "./", "./index.html", "./manifest.json",
   "./assets/icons/icon.svg", 
