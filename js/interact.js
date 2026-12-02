@@ -68,33 +68,31 @@ export function initInteractivity() {
     };
   }
 
-// 1. Нажатие (рисование / выбор / редактирование / перетаскивание)
+  // 1. Нажатие (рисование / выбор / редактирование / перетаскивание)
   svg.addEventListener("pointerdown", (e) => {
- // --- ЕСЛИ ВКЛЮЧЕН КАРАНДАШ (РИСОВАНИЕ) ---
-    if (isDrawMode) {
+    // --- ЕСЛИ ВКЛЮЧЕН КАРАНДАШ ---
+    if (isDrawMode && !e.target.closest("[data-id]")) {
       e.preventDefault();
       const pos = getMousePos(e);
       
-      // Прилипание к сетке (шаг 5 мм)
       const snapX = Math.round(pos.x / 5) * 5;
       const snapY = Math.round(pos.y / 5) * 5;
 
       isDrawing = true;
       drawStart = { x: snapX, y: snapY };
       
-      // Создаем временную линию
       drawTemp = { type: "line", role: "outline", x1: snapX, y1: snapY, x2: snapX, y2: snapY, id: "temp" };
       state.primitives.push(drawTemp);
-      return; // Выходим, чтобы не сработал код перетаскивания
+      return; 
     }
 
-    // --- ЕСЛИ КАРАНДАШ ВЫКЛЮЧЕН (ПЕРЕТАСКИВАНИЕ) ---
+    // --- ЕСЛИ КАРАНДАШ ВЫКЛЮЧЕН ИЛИ НАЖАЛИ НА ЛИНИЮ ---
     const target = e.target.closest("[data-id]");
     if (!target) return;
 
     const now = Date.now();
     if (now - lastTap < 300) {
-      // Двойной клик — редактируем
+      // Двойной клик
       e.preventDefault();
       const id = target.dataset.id;
       const prim = state.primitives.find(p => p.id === id);
@@ -104,11 +102,12 @@ export function initInteractivity() {
     }
     lastTap = now;
 
-    // Одинарный клик — начинаем перетаскивание
+    // Перетаскивание
     e.preventDefault();
     const id = target.dataset.id;
     selectedPrim = state.primitives.find(p => p.id === id);
     if (!selectedPrim) return;
+    
     isDragging = true;
     activePointerId = e.pointerId;
     
@@ -120,24 +119,23 @@ export function initInteractivity() {
     svg.setPointerCapture(e.pointerId);
   });
 
-  // 2. Движение (перетаскивание)
+  // 2. Движение
   svg.addEventListener("pointermove", (e) => {
-    // 1. Рисование карандашом
+    // Рисование
     if (isDrawMode && isDrawing && drawTemp) {
       e.preventDefault();
       const pos = getMousePos(e);
       
-      // Прилипание к сетке (шаг 5 мм)
       const snapX = Math.round(pos.x / 5) * 5;
       const snapY = Math.round(pos.y / 5) * 5;
       
       drawTemp.x2 = snapX;
       drawTemp.y2 = snapY;
       renderSheet(state.paper);
-      return; // Выходим, чтобы не сработало перетаскивание ниже
+      return; 
     }
 
-    // 2. Перетаскивание (ваш старый код)
+    // Перетаскивание
     if (!isDragging || !selectedPrim || e.pointerId !== activePointerId) return;
     e.preventDefault();
 
@@ -170,26 +168,23 @@ export function initInteractivity() {
     renderSheet(state.paper);
   });
 
- // 3. Отпускание (Завершение рисования ИЛИ перетаскивания)
+  // 3. Отпускание (Завершение)
   const endAction = (e) => {
-    // Если мы рисовали карандашом
     if (isDrawMode && isDrawing) {
       isDrawing = false;
       if (drawTemp) {
-        // Удаляем временную линию из массива
         state.primitives = state.primitives.filter(p => p.id !== "temp");
         
-        // Если линия получилась не нулевой длины, сохраняем её как обычную
         if (drawTemp.x1 !== drawTemp.x2 || drawTemp.y1 !== drawTemp.y2) {
-          drawTemp.id = "p" + Date.now(); 
+          drawTemp.id = "p" + Date.now();
           state.primitives.push(drawTemp);
-          drawTemp = null;
+        }
+        drawTemp = null;
       }
       renderSheet(state.paper);
       return;
     }
 
-    // Если мы перетаскивали деталь
     if (e.pointerId !== activePointerId) return;
     isDragging = false;
     selectedPrim = null;
