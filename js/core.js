@@ -51,11 +51,16 @@ export function renderSheet(paperKey) {
   svg.setAttribute("height", h * 3);
   svg.innerHTML = "";
 
-  // 1. ДОБАВЛЯЕМ ОПРЕДЕЛЕНИЯ ДЛЯ СТРЕЛОЧЕК (размеров)
+ // 1. ДОБАВЛЯЕМ ОПРЕДЕЛЕНИЯ ДЛЯ СТРЕЛОЧЕК (размеров)
   const defs = el("defs");
   const marker = el("marker", {
-    id: "arrow", markerWidth: "6", markerHeight: "6", refX: "5", refY: "3",
-    orient: "auto", markerUnits: "strokeWidth"
+    id: "arrow", 
+    markerWidth: "6", 
+    markerHeight: "6", 
+    refX: "5", 
+    refY: "3",
+    orient: "auto", 
+    markerUnits: "userSpaceOnUse" // <--- ВАЖНО: заставляет стрелки не масштабироваться
   });
   marker.appendChild(el("path", { d: "M0,0 L6,3 L0,6 Z", fill: "#06c" }));
   defs.appendChild(marker);
@@ -167,21 +172,30 @@ export function primitiveToSvg(p) {
       node = el("path", { d: arcPath(p), fill: "none" });
       break;
     case "dimension":
+      // Вычисляем угол линии
+      const dx = p.x2 - p.x1;
+      const dy = p.y2 - p.y1;
+      const angle = Math.atan2(dy, dx);
+      
+      // Сдвигаем текст перпендикулярно линии (на 3 мм вверх)
+      const textX = (p.x1 + p.x2) / 2 - Math.sin(angle) * 3;
+      const textY = (p.y1 + p.y2) / 2 + Math.cos(angle) * 3;
+
       // Сама размерная линия
       node = el("line", { 
         x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, 
         "marker-start": "url(#arrow)", "marker-end": "url(#arrow)" 
       });
-      // Текст размера (по центру)
+      
+      // Текст размера
       const text = el("text", {
-        x: (p.x1 + p.x2) / 2, 
-        y: (p.y1 + p.y2) / 2 - 1.5,
-        "font-size": 3, "font-family": "Arial", "text-anchor": "middle",
+        x: textX, 
+        y: textY,
+        "font-size": 3.5, "font-family": "Arial", "text-anchor": "middle",
         fill: "#06c", "font-weight": "bold"
       });
       text.textContent = p.text;
       
-      // Группируем линию и текст
       const group = el("g");
       group.appendChild(node);
       group.appendChild(text);
