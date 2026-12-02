@@ -12,6 +12,7 @@ export const state = {
   paper: "A4P",
   primitives: [],
   showStamp: true,
+  showGrid: true,
   stamp: {
     width: 185, height: 55,
     fields: {
@@ -70,6 +71,22 @@ export function renderSheet(paperKey) {
     height: h - FRAME.top - FRAME.bottom,
     fill: "none", stroke: "#000", "stroke-width": 0.7
   }));
+
+  // 3.5. Сетка (шаг 5 мм)
+  if (state.showGrid) {
+    const gridG = el("g", { stroke: "#e0e0e0", "stroke-width": 0.2 });
+    const step = 5; // Шаг сетки в мм
+    
+    // Вертикальные линии
+    for (let x = FRAME.left; x <= w - FRAME.right; x += step) {
+      gridG.appendChild(el("line", { x1: x, y1: FRAME.top, x2: x, y2: h - FRAME.bottom }));
+    }
+    // Горизонтальные линии
+    for (let y = FRAME.top; y <= h - FRAME.bottom; y += step) {
+      gridG.appendChild(el("line", { x1: FRAME.left, y1: y, x2: w - FRAME.right, y2: y }));
+    }
+    svg.appendChild(gridG);
+  }
 
   // 4. Слой примитивов
 const g = el("g", { id: "primitives" });
