@@ -12,14 +12,24 @@ let activePointerId = null;
 let lastTap = 0;
 let drawStart = null;
 let drawTemp = null;
+let isDimMode = false;
+let dimStartPoint = null;
 
-// Функция включения/выключения карандаша
+// 1. Функция карандаша
 export function setDrawMode(mode) {
   isDrawMode = mode; 
   if (isDrawMode && drawTemp) { 
     state.primitives.pop(); 
     drawTemp = null; 
   }
+  renderSheet(state.paper);
+}
+
+// 2. Потом функция размера (она может безопасно вызывать setDrawMode)
+export function setDimMode(mode) {
+  isDimMode = mode;
+  dimStartPoint = null;
+  if (isDimMode) setDrawMode(false); // Выключаем карандаш, если он был включен
   renderSheet(state.paper);
 }
 
@@ -49,6 +59,39 @@ function editPrimitive(prim) {
   renderSheet(state.paper);
 }
 
+// Поиск ближайшей вершины (угла) на чертеже
+function findNearestVertex(pos) {
+  let nearest = null;
+  let minDist = 10; // Радиус захвата (10 мм)
+
+  for (const p of state.primitives) {
+    let points = [];
+    if (p.type === "line" || p.type === "dimension") {
+      points.push([p.x1, p.y1], [p.x2, p.y2]);
+    } else if (p.type === "rect") {
+      points.push([p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]);
+    } else if (p.type === "polygon") {
+      points = points.concat(p.points);
+    }
+    
+    for (const pt of points) {
+      const dist = Math.hypot(pos.x - pt[0], pos.y - pt[1]);
+      if (dist < minDist) {
+        minDist = dist;
+        nearest = { x: pt[0], y: pt[1] };
+      }
+    }
+  }
+  // Если не нашли угол, прилипаем к сетке 5мм
+  if (!nearest) {
+    return { 
+      x: Math.round(pos.x / 5) * 5, 
+      y: Math.round(pos.y / 5) * 5 
+    };
+  }
+  return nearest;
+}
+
 // --- Основная инициализация ---
 export function initInteractivity() {
   const svg = document.getElementById("sheet");
@@ -69,7 +112,52 @@ export function initInteractivity() {
   }
 
   // 1. Нажатие (рисование / выбор / редактирование / перетаскивание)
-  svg.addEventListener("pointerdown", (e) => {
+    svg.addEventListener("pointerdown", (e) => {
+    // --- РЕЖИМ АВТОМАТИЧЕСКОГО РАЗМЕРА ---
+    if (isDimMode) {
+      e.preventDefault();
+      const pos = getMousePos(e);
+      const snapPoint = findNearestVertex(pos);
+
+      if (!dimStartPoint) {
+        // Первый клик — запомнили начало
+        dimStartPoint = snapPoint;
+        alert("Точка 1 выбрана. Теперь нажмите на второй угол.");
+      } else {
+        // Второй клик — рисуем размер
+        const x1 = dimStartPoint.x;
+        const y1 = dimStartPoint.y;
+        const x2 = snapPoint.x;
+        const y2 = snapPoint.y;
+        
+        // Считаем длину
+        const length = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2)).toFixed(1);
+
+        // Добавляем размерную линию
+        state.primitives.push({
+          id: "p" + Date.now(),
+          type: "dimension",
+          role: "dimension",
+          x1, y1, x2, y2,
+          text: length
+        });
+
+        dimStartPoint = null;
+        isDimMode = false; // Выключаем режим после построения
+        setDimMode(false); // Сбрасываем кнопку
+        
+        // Возвращаем кнопку в исходное состояние
+        const btnDim = document.getElementById("addDim");
+        if (btnDim) {
+          btnDim.style.background = "";
+          btnDim.style.color = "";
+        }
+
+        renderSheet(state.paper);
+      }
+      return;
+    }
+    
     // --- ЕСЛИ ВКЛЮЧЕН КАРАНДАШ ---
     if (isDrawMode && !e.target.closest("[data-id]")) {
       e.preventDefault();
