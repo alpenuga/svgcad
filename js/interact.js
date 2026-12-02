@@ -170,8 +170,27 @@ export function initInteractivity() {
     renderSheet(state.paper);
   });
 
-  // 3. Отпускание (сохранение)
-  const endDrag = (e) => {
+ // 3. Отпускание (Завершение рисования ИЛИ перетаскивания)
+  const endAction = (e) => {
+    // Если мы рисовали карандашом
+    if (isDrawMode && isDrawing) {
+      isDrawing = false;
+      if (drawTemp) {
+        // Удаляем временную линию из массива
+        state.primitives = state.primitives.filter(p => p.id !== "temp");
+        
+        // Если линия получилась не нулевой длины, сохраняем её как обычную
+        if (drawTemp.x1 !== drawTemp.x2 || drawTemp.y1 !== drawTemp.y2) {
+          delete drawTemp.id;
+          state.primitives.push(drawTemp);
+        }
+        drawTemp = null;
+      }
+      renderSheet(state.paper);
+      return;
+    }
+
+    // Если мы перетаскивали деталь
     if (e.pointerId !== activePointerId) return;
     isDragging = false;
     selectedPrim = null;
@@ -179,6 +198,6 @@ export function initInteractivity() {
     renderSheet(state.paper);
   };
 
-  svg.addEventListener("pointerup", endDrag);
-  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("pointerup", endAction);
+  svg.addEventListener("pointercancel", endAction);
 }
