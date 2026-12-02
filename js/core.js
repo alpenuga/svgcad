@@ -55,14 +55,15 @@ export function renderSheet(paperKey) {
   const defs = el("defs");
   const marker = el("marker", {
     id: "arrow", 
-    markerWidth: "6", 
-    markerHeight: "6", 
-    refX: "5", 
-    refY: "3",
+    markerWidth: "4",   // Было 6, стало 4
+    markerHeight: "4",  // Было 6, стало 4
+    refX: "3.5",        // Сдвигаем кончик стрелки к концу линии
+    refY: "2",
     orient: "auto", 
-    markerUnits: "userSpaceOnUse" // <--- ВАЖНО: заставляет стрелки не масштабироваться
+    markerUnits: "userSpaceOnUse" 
   });
-  marker.appendChild(el("path", { d: "M0,0 L6,3 L0,6 Z", fill: "#06c" }));
+  // Рисуем более аккуратную стрелку
+  marker.appendChild(el("path", { d: "M0,0 L4,2 L0,4 Z", fill: "#06c" }));
   defs.appendChild(marker);
   svg.appendChild(defs);
 
@@ -172,26 +173,24 @@ export function primitiveToSvg(p) {
       node = el("path", { d: arcPath(p), fill: "none" });
       break;
     case "dimension":
-      // Вычисляем угол линии
       const dx = p.x2 - p.x1;
       const dy = p.y2 - p.y1;
       const angle = Math.atan2(dy, dx);
       
-      // Сдвигаем текст перпендикулярно линии (на 3 мм вверх)
-      const textX = (p.x1 + p.x2) / 2 - Math.sin(angle) * 3;
-      const textY = (p.y1 + p.y2) / 2 + Math.cos(angle) * 3;
+      // Отодвигаем текст на 4.5 мм от линии
+      const textX = (p.x1 + p.x2) / 2 - Math.sin(angle) * 4.5;
+      const textY = (p.y1 + p.y2) / 2 + Math.cos(angle) * 4.5;
 
-      // Сама размерная линия
       node = el("line", { 
         x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, 
         "marker-start": "url(#arrow)", "marker-end": "url(#arrow)" 
       });
       
-      // Текст размера
       const text = el("text", {
         x: textX, 
         y: textY,
-        "font-size": 3.5, "font-family": "Arial", "text-anchor": "middle",
+        "font-size": 3, // Сделали шрифт чуть меньше (было 3.5)
+        "font-family": "Arial", "text-anchor": "middle",
         fill: "#06c", "font-weight": "bold"
       });
       text.textContent = p.text;
