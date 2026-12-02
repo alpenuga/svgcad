@@ -26,6 +26,7 @@ export function buildToolbarHtml() {
       <button id="addDim">Размер</button>
       <button id="undoBtn">↶</button>
       <button id="clearBtn">🧹</button>
+      <button id="toggleGrid">Сетка: Вкл</button>
       <button id="toggleStamp">Штамп: Вкл</button>
       <button id="exportSvg">⬇ SVG</button>
     </section>
@@ -106,6 +107,16 @@ export function bindToolbar() {
       renderSheet(state.paper);
     }
   };
+
+  const btnGrid = document.getElementById("toggleGrid");
+  if (btnGrid) {
+    btnGrid.textContent = state.showGrid ? "Сетка: Вкл" : "Сетка: Выкл";
+    btnGrid.onclick = () => {
+      state.showGrid = !state.showGrid;
+      btnGrid.textContent = state.showGrid ? "Сетка: Вкл" : "Сетка: Выкл";
+      renderSheet(state.paper);
+    };
+  }
 
   const btnStamp = document.getElementById("toggleStamp");
   if (btnStamp) {
