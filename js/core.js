@@ -177,27 +177,44 @@ export function primitiveToSvg(p) {
       const dy = p.y2 - p.y1;
       const angle = Math.atan2(dy, dx);
       
-      // Отодвигаем текст на 4.5 мм от линии
-      const textX = (p.x1 + p.x2) / 2 - Math.sin(angle) * 4.5;
-      const textY = (p.y1 + p.y2) / 2 + Math.cos(angle) * 4.5;
+      // Переводим угол в градусы и ограничиваем, чтобы текст не был вверх ногами
+      let deg = angle * 180 / Math.PI;
+      if (deg > 90 || deg < -90) deg += 180;
 
+      // Сдвигаем текст перпендикулярно линии (на 2.5 мм)
+      const textX = (p.x1 + p.x2) / 2 - Math.sin(angle) * 2.5;
+      const textY = (p.y1 + p.y2) / 2 + Math.cos(angle) * 2.5;
+
+      // Сама размерная линия
       node = el("line", { 
         x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, 
         "marker-start": "url(#arrow)", "marker-end": "url(#arrow)" 
       });
       
+      // Белая подложка под текст (чтобы линия не перечеркивала цифры)
+      const bg = el("rect", {
+        x: textX - 5, y: textY - 4, width: 10, height: 4.5,
+        fill: "#fff", rx: 1
+      });
+
+      // Текст размера (с поворотом)
       const text = el("text", {
         x: textX, 
         y: textY,
-        "font-size": 3, // Сделали шрифт чуть меньше (было 3.5)
-        "font-family": "Arial", "text-anchor": "middle",
-        fill: "#06c", "font-weight": "bold"
+        "font-size": 3.5, 
+        "font-family": "Arial", 
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        fill: "#06c", 
+        "font-weight": "bold",
+        transform: `rotate(${deg}, ${textX}, ${textY})`
       });
       text.textContent = p.text;
       
       const group = el("g");
       group.appendChild(node);
-      group.appendChild(text);
+      group.appendChild(bg);   // Сначала подложка
+      group.appendChild(text); // Потом текст
       return group;
 
     case "text":
