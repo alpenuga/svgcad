@@ -99,21 +99,21 @@ export function bindToolbar() {
     };
   }
 
-  const dimBtn = document.getElementById("addDim");
-  if (dimBtn) dimBtn.onclick = () => {
-    const x1 = promptNumber("Начало X (мм)", 50); if (x1 === null) return;
-    const y1 = promptNumber("Начало Y (мм)", 100); if (y1 === null) return;
-    const x2 = promptNumber("Конец X (мм)", 110); if (x2 === null) return;
-    const y2 = promptNumber("Конец Y (мм)", 100); if (y2 === null) return;
+    const dimBtn = document.getElementById("addDim");
+  if (dimBtn) dimBtn.onclick = async () => {
+    const { setDimMode } = await import("./interact.js");
     
-    // Считаем длину по теореме Пифагора
-    const length = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2)).toFixed(1);
-    
-    addPrimitive({ 
-      type: "dimension", role: "dimension", 
-      x1, y1, x2, y2, text: length 
-    });
-    renderSheet(state.paper);
+    // Если кнопка уже активна (синяя) — выключаем режим
+    if (dimBtn.style.background === "rgb(11, 108, 191)") {
+      dimBtn.style.background = "";
+      dimBtn.style.color = "";
+      setDimMode(false);
+    } else {
+      // Включаем режим
+      dimBtn.style.background = "#0b6cbf";
+      dimBtn.style.color = "#fff";
+      setDimMode(true);
+    }
   };
 
   const undoBtn = document.getElementById("undoBtn");
