@@ -51,20 +51,25 @@ export function renderSheet(paperKey) {
   svg.setAttribute("height", h * 3);
   svg.innerHTML = "";
 
- // 1. ДОБАВЛЯЕМ ОПРЕДЕЛЕНИЯ ДЛЯ СТРЕЛОЧЕК (размеров)
+   // 1. ДОБАВЛЯЕМ ОПРЕДЕЛЕНИЯ ДЛЯ СТРЕЛОЧЕК (размеров)
   const defs = el("defs");
-  const marker = el("marker", {
-    id: "arrow", 
-    markerWidth: "4",   // Было 6, стало 4
-    markerHeight: "4",  // Было 6, стало 4
-    refX: "3.5",        // Сдвигаем кончик стрелки к концу линии
-    refY: "2",
-    orient: "auto", 
-    markerUnits: "userSpaceOnUse" 
+  
+  // Стрелка для начала (смотрит влево)
+  const markerStart = el("marker", {
+    id: "arrow-start", markerWidth: "4", markerHeight: "4", 
+    refX: "0", refY: "2", orient: "auto", markerUnits: "userSpaceOnUse"
   });
-  // Рисуем более аккуратную стрелку
-  marker.appendChild(el("path", { d: "M0,0 L4,2 L0,4 Z", fill: "#06c" }));
-  defs.appendChild(marker);
+  markerStart.appendChild(el("path", { d: "M4,0 L0,2 L4,4 Z", fill: "#06c" })); // Кончик влево
+  defs.appendChild(markerStart);
+
+  // Стрелка для конца (смотрит вправо)
+  const markerEnd = el("marker", {
+    id: "arrow-end", markerWidth: "4", markerHeight: "4", 
+    refX: "4", refY: "2", orient: "auto", markerUnits: "userSpaceOnUse"
+  });
+  markerEnd.appendChild(el("path", { d: "M0,0 L4,2 L0,4 Z", fill: "#06c" })); // Кончик вправо
+  defs.appendChild(markerEnd);
+
   svg.appendChild(defs);
 
   // 2. Лист
@@ -185,10 +190,11 @@ export function primitiveToSvg(p) {
       const textX = (p.x1 + p.x2) / 2 - Math.sin(angle) * 2.5;
       const textY = (p.y1 + p.y2) / 2 + Math.cos(angle) * 2.5;
 
-      // Сама размерная линия
+  // Сама размерная линия
       node = el("line", { 
         x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, 
-        "marker-start": "url(#arrow)", "marker-end": "url(#arrow)" 
+        "marker-start": "url(#arrow-start)", // <--- Новая стрелка
+        "marker-end": "url(#arrow-end)"      // <--- Новая стрелка
       });
       
       // Белая подложка под текст (чтобы линия не перечеркивала цифры)
