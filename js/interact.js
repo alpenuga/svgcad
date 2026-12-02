@@ -181,10 +181,9 @@ export function initInteractivity() {
         
         // Если линия получилась не нулевой длины, сохраняем её как обычную
         if (drawTemp.x1 !== drawTemp.x2 || drawTemp.y1 !== drawTemp.y2) {
-          delete drawTemp.id;
+          drawTemp.id = "p" + Date.now(); 
           state.primitives.push(drawTemp);
-        }
-        drawTemp = null;
+          drawTemp = null;
       }
       renderSheet(state.paper);
       return;
