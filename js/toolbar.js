@@ -23,6 +23,7 @@ export function buildToolbarHtml() {
       <button id="addCircle">Круг</button>
       <button id="addRect">Прямоуг.</button>
       <button id="addArc">Дуга</button>
+      <button id="toolPencil">✏️ Карандаш</button>
       <button id="addDim">Размер</button>
       <button id="undoBtn">↶</button>
       <button id="clearBtn">🧹</button>
@@ -79,6 +80,24 @@ export function bindToolbar() {
     addPrimitive({ type: "arc", role: "fillet", cx, cy, r, startAngle: a1, endAngle: a2 });
     renderSheet(state.paper);
   };
+
+  const btnPencil = document.getElementById("toolPencil");
+  if (btnPencil) {
+    btnPencil.onclick = async () => {
+      const { setDrawMode } = await import("./interact.js");
+      const currentMode = btnPencil.style.background === "rgb(11, 108, 191)";
+      
+      if (currentMode) {
+        btnPencil.style.background = "";
+        btnPencil.style.color = "";
+        setDrawMode(false);
+      } else {
+        btnPencil.style.background = "#0b6cbf";
+        btnPencil.style.color = "#fff";
+        setDrawMode(true);
+      }
+    };
+  }
 
   const dimBtn = document.getElementById("addDim");
   if (dimBtn) dimBtn.onclick = () => {
