@@ -2,12 +2,26 @@
 import { state, renderSheet } from "./core.js";
 
 let isDragging = false;
+let isDrawing = false;
+let isDrawMode = false;
 let selectedPrim = null;
 let startX = 0;
 let startY = 0;
 let initialCoords = {};
 let activePointerId = null;
 let lastTap = 0;
+let drawStart = null;
+let drawTemp = null;
+
+// Функция включения/выключения карандаша
+export function setDrawMode(mode) {
+  isDrawMode = mode; 
+  if (isDrawMode && drawTemp) { 
+    state.primitives.pop(); 
+    drawTemp = null; 
+  }
+  renderSheet(state.paper);
+}
 
 // --- Функция редактирования (вызывается по двойному клику) ---
 function editPrimitive(prim) {
@@ -54,8 +68,27 @@ export function initInteractivity() {
     };
   }
 
-  // 1. Нажатие (выбор / редактирование / старт перетаскивания)
+// 1. Нажатие (рисование / выбор / редактирование / перетаскивание)
   svg.addEventListener("pointerdown", (e) => {
+ // --- ЕСЛИ ВКЛЮЧЕН КАРАНДАШ (РИСОВАНИЕ) ---
+    if (isDrawMode) {
+      e.preventDefault();
+      const pos = getMousePos(e);
+      
+      // Прилипание к сетке (шаг 5 мм)
+      const snapX = Math.round(pos.x / 5) * 5;
+      const snapY = Math.round(pos.y / 5) * 5;
+
+      isDrawing = true;
+      drawStart = { x: snapX, y: snapY };
+      
+      // Создаем временную линию
+      drawTemp = { type: "line", role: "outline", x1: snapX, y1: snapY, x2: snapX, y2: snapY, id: "temp" };
+      state.primitives.push(drawTemp);
+      return; // Выходим, чтобы не сработал код перетаскивания
+    }
+
+    // --- ЕСЛИ КАРАНДАШ ВЫКЛЮЧЕН (ПЕРЕТАСКИВАНИЕ) ---
     const target = e.target.closest("[data-id]");
     if (!target) return;
 
@@ -73,13 +106,9 @@ export function initInteractivity() {
 
     // Одинарный клик — начинаем перетаскивание
     e.preventDefault();
-    
-    // ВОТ ТУТ ВАЖНЫЕ СТРОЧКИ, КОТОРЫЕ ПОТЕРЯЛИСЬ:
     const id = target.dataset.id;
     selectedPrim = state.primitives.find(p => p.id === id);
     if (!selectedPrim) return;
-    // ------------------------------------------------
-
     isDragging = true;
     activePointerId = e.pointerId;
     
@@ -93,6 +122,22 @@ export function initInteractivity() {
 
   // 2. Движение (перетаскивание)
   svg.addEventListener("pointermove", (e) => {
+    // 1. Рисование карандашом
+    if (isDrawMode && isDrawing && drawTemp) {
+      e.preventDefault();
+      const pos = getMousePos(e);
+      
+      // Прилипание к сетке (шаг 5 мм)
+      const snapX = Math.round(pos.x / 5) * 5;
+      const snapY = Math.round(pos.y / 5) * 5;
+      
+      drawTemp.x2 = snapX;
+      drawTemp.y2 = snapY;
+      renderSheet(state.paper);
+      return; // Выходим, чтобы не сработало перетаскивание ниже
+    }
+
+    // 2. Перетаскивание (ваш старый код)
     if (!isDragging || !selectedPrim || e.pointerId !== activePointerId) return;
     e.preventDefault();
 
